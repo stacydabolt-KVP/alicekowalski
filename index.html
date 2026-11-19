@@ -173,6 +173,23 @@
     .day { margin-top: 56px; }
     .day-title { font-size: 24px; }
   }
+
+  .milestone { position:relative; margin:24px 0 88px; padding:clamp(24px,5vw,64px); border:1px solid #654448; border-radius:24px; background:radial-gradient(ellipse at top right,#45232490,transparent 65%),#111214; overflow:hidden; }
+  .milestone .eyebrow { color:#ffb5ad; }
+  .milestone h2 { font-size:clamp(36px,6vw,68px); line-height:1.06; font-weight:400; letter-spacing:-.035em; margin:20px 0; max-width:700px; }
+  .milestone p { color:#b9b5b7; max-width:540px; font-size:17px; line-height:1.7; }
+  .milestone-gallery { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:32px 0; }
+  .milestone-gallery button { padding:0; cursor:zoom-in; border:1px solid #ffffff25; border-radius:12px; background:#1b1c1e; overflow:hidden; aspect-ratio:3/4; }
+  .milestone-gallery img { width:100%; height:100%; object-fit:cover; display:block; transition:transform .4s; }
+  .milestone-gallery button:hover img { transform:scale(1.035); }
+  .milestone-gallery button:focus-visible,.memory-button:focus-visible { outline:2px solid #ffb5ad; outline-offset:4px; }
+  .memory-button { border:1px solid #ffb5ad60; border-radius:8px; padding:12px 18px; color:#ffe4df; background:#452324; font:inherit; cursor:pointer; }
+  .memory-message { min-height:28px; color:#ffb5ad!important; }
+  .memory-spark { position:absolute; pointer-events:none; width:5px; height:5px; border-radius:50%; background:#ffb5ad; animation:memory-rise 1.8s ease-out forwards; }
+  @keyframes memory-rise { from { transform:translateY(0); opacity:1; } to { transform:translateY(-220px); opacity:0; } }
+  @media(max-width:600px) { .milestone-gallery { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .milestone { margin-bottom:56px; } }
+  @media(prefers-reduced-motion:reduce) { .memory-spark { animation:none; display:none; } .milestone-gallery img { transition:none; } }
+
 </style>
 </head>
 <body>
@@ -292,6 +309,36 @@ function render() {
       blobUrl("thumb", img.dataset.id).then(u => { img.src = u; img.onload = () => img.classList.add("ready"); });
     }
   }, { rootMargin: "600px" });
+
+  const celebration = photos.map((p,i)=>({p,i})).filter(({p})=>p.taken.startsWith("2026-11-17"));
+  if (celebration.length) {
+    const card=document.createElement("section");
+    card.className="milestone";
+    card.setAttribute("aria-label","Первый месяц Алисы");
+    card.innerHTML='<div class="eyebrow">17 ноября 2026 · наша первая маленькая дата</div><h2>Целый месяц.<br>Целый мир любви.</h2><p>17 октября мы впервые встретились. А теперь — месяц вместе: маленькие ладошки, любопытные глаза и столько любви, сколько не поместится ни в один альбом.</p><div class="milestone-gallery"></div><button type="button" class="memory-button">Загадать желание для Алисы ✧</button><p class="memory-message" role="status" aria-live="polite"></p>';
+    const gallery=card.querySelector('.milestone-gallery');
+    const order=['IMG_3912.JPG','IMG_3846.JPG','IMG_3939.JPG','IMG_3981.JPG'];
+    celebration.sort((a,b)=>order.indexOf(a.p.name)-order.indexOf(b.p.name)).forEach(({p,i})=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.setAttribute('aria-label','Открыть фото первого месяца Алисы');
+      const img=document.createElement('img');
+      img.alt=p.name==='IMG_3846.JPG'?'Маленькая ладошка Алисы в маминой руке':p.name==='IMG_3912.JPG'?'Алиса и тортик с первой свечкой':'Алиса в свой первый месяц';
+      button.append(img); gallery.append(button);
+      blobUrl('thumb',p.id).then(url=>{img.src=url;});
+      button.onclick=()=>openViewer(i);
+    });
+    card.querySelector('.memory-button').onclick=()=>{
+      card.querySelector('.memory-message').textContent='Пусть впереди будет много счастливых открытий. С любовью, твоя семья ♥';
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      for(let i=0;i<24;i++){
+        const spark=document.createElement('span'); spark.className='memory-spark'; spark.setAttribute('aria-hidden','true');
+        spark.style.left=(5+Math.random()*90)+'%'; spark.style.bottom=(Math.random()*30)+'px'; spark.style.animationDelay=(Math.random()*.5)+'s';
+        card.append(spark); setTimeout(()=>spark.remove(),2500);
+      }
+    };
+    root.append(card);
+  }
 
   for (const [day, idxs] of groups) {
     const d = new Date(day + "T12:00:00");
